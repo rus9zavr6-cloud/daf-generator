@@ -1,0 +1,64 @@
+{
+  "client": {
+    "name": "ООО \"ГТК-ДВ\"",
+    "inn": "7708294400",
+    "industry": "mining"
+  },
+  "paths": {
+    "templates": "C:\\Шаблоны",
+    "employees": "C:\\Сотрудники",
+    "training": "C:\\Обучение",
+    "instructions": "C:\\Инструктажи и стажировка",
+    "docs": "C:\\Документы",
+    "journals": "C:\\Инструктажи и ЭБ"
+  },
+  "features": {
+    "registry": true,
+    "training_sheet": true,
+    "medical_sheet": false,
+    "journals": true,
+    "eisot_xml": false,
+    "calculated_placeholders": true
+  },
+  "settings": {
+    "ot_offset_days": 4,
+    "iot_offset_days": 0,
+    "eb_offset_days": 365,
+    "iot_use_internship": true
+  },
+  "sheets": {
+    "input_name": "Сотрудники",
+    "training_name": "Обучение",
+    "medical_name": "Медосмотр",
+    "registry_name": "Реестр"
+  },
+  "input_structure": {
+    "columns": {
+      "flag": "A",
+      "fio": "B", 
+      "position": "C",
+      "department": "D",
+      "hire_date": "E",
+      "birth_date": "F"
+    },
+    "data_rows": [3, 7]
+  },
+  "documents": [
+    {
+      "type": "ОТ",
+      "templates_by_role": false
+    },
+    {
+      "type": "ИОТ", 
+      "templates_by_role": true
+    },
+    {
+      "type": "Первичный инструктаж",
+      "templates_by_role": false
+    },
+    {
+      "type": "Электробезопасность",
+      "templates_by_role": false
+    }
+  ]
+}
