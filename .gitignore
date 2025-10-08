@@ -29,5 +29,10 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# testing
+coverage/
+.nyc_output/
+*.lcov
+
 # misc
 .DS_Store
