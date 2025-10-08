@@ -1,15 +1,7 @@
-export async function generateVBAModules(config: any) {
-  // Ensure paths object exists with defaults
-  config.paths = config.paths || {}
-  config.paths.templates = config.paths.templates || 'Шаблон'
-  config.paths.employees = config.paths.employees || 'Сотрудники'
-  config.paths.training = config.paths.training || 'Обучение'
-  config.paths.instructions = config.paths.instructions || 'Инструктажи и стажировка'
-  config.paths.docs = config.paths.docs || 'Документы'
-  config.paths.journals = config.paths.journals || 'Инструктажи и ЭБ'
-  
-  // Ensure other required objects exist
-  // Handle case where config.client is a string
+import { normalizeEnhancedConfig, getColumnPos, getColumnName, hasColumn, generateVBAColumnAssignments } from './configNormalizer'
+
+function obsoleteNormalizeEnhancedConfig(config: any) {
+  // Handle legacy client format
   if (typeof config.client === 'string') {
     const clientName = config.client
     config.client = { name: clientName }
@@ -18,22 +10,84 @@ export async function generateVBAModules(config: any) {
   }
   config.client.name = config.client.name || 'ООО "ГТК-ДВ"'
   config.client.inn = config.client.inn || '7708294400'
-  
+  config.client.industry = config.client.industry || 'mining'
+
+  // Ensure all required objects exist
   config.features = config.features || {}
   config.settings = config.settings || {}
   config.sheets = config.sheets || {}
+  config.paths = config.paths || {}
   config.input_structure = config.input_structure || { columns: {}, data_rows: [3, 7] }
-  
-  // Ensure documents array exists with defaults
-  config.documents = config.documents || [
-    { type: 'ОТ', templates_by_role: false },
-    { type: 'ИОТ', templates_by_role: false },
-    { type: 'Первичный инструктаж', templates_by_role: false },
-    { type: 'Электробезопасность', templates_by_role: false }
-  ]
-  
-  // Ensure templates object exists
-  config.templates = config.templates || {}
+  config.documents = config.documents || []
+  config.training_structure = config.training_structure || { types: [] }
+  config.folder_structure = config.folder_structure || { employee_folders: [] }
+
+  // Normalize paths
+  config.paths.templates = config.paths.templates || 'C:\\Шаблоны'
+  config.paths.employees = config.paths.employees || 'C:\\Сотрудники'
+  config.paths.training = config.paths.training || 'C:\\Обучение'
+  config.paths.instructions = config.paths.instructions || 'C:\\Инструктажи и стажировка'
+  config.paths.docs = config.paths.docs || 'C:\\Документы'
+  config.paths.journals = config.paths.journals || 'C:\\Инструктажи и ЭБ'
+
+  // Normalize column structure - handle both old and new formats
+  if (!config.input_structure.columns.flag || typeof config.input_structure.columns.flag === 'string') {
+    // Old format - convert to new format
+    const oldColumns = config.input_structure.columns
+    config.input_structure.columns = {
+      flag: { pos: oldColumns.flag || 'A', name: 'Флаг' },
+      fio: { pos: oldColumns.fio || 'B', name: 'ФИО' },
+      position: { pos: oldColumns.position || 'C', name: 'Должность' },
+      department: { pos: oldColumns.department || 'D', name: 'Подразделение' },
+      hire_date: { pos: oldColumns.hire_date || 'E', name: 'Дата приёма' },
+      birth_date: { pos: oldColumns.birth_date || 'F', name: 'Дата рождения' }
+    }
+  }
+
+  // Ensure sheets have default names
+  config.sheets.input_name = config.sheets.input_name || 'Сотрудники'
+  config.sheets.training_name = config.sheets.training_name || 'Обучение'
+  config.sheets.medical_name = config.sheets.medical_name || 'Медосмотр'
+  config.sheets.registry_name = config.sheets.registry_name || 'Реестр'
+
+  // Default documents if empty
+  if (!config.documents || config.documents.length === 0) {
+    config.documents = [
+      { type: 'ОТ', name: 'Охрана труда', templates_by_role: false, enabled: true },
+      { type: 'ИОТ', name: 'Инструкция по охране труда', templates_by_role: true, enabled: true },
+      { type: 'Первичный инструктаж', name: 'Первичный инструктаж по ОТ', templates_by_role: false, enabled: true },
+      { type: 'Электробезопасность', name: 'Электробезопасность', templates_by_role: false, enabled: true }
+    ]
+  }
+
+  // Default training types if empty
+  if (!config.training_structure.types || config.training_structure.types.length === 0) {
+    config.training_structure.types = [
+      { name: 'Первичный инструктаж', period: 0, offset_days: 0 },
+      { name: 'Повторный инструктаж', period: 180, offset_days: 0 },
+      { name: 'Стажировка', period: 0, offset_days: 3 },
+      { name: 'Обучение ОТ', period: 1095, offset_days: 30 },
+      { name: 'Электробезопасность', period: 365, offset_days: 365 }
+    ]
+  }
+
+  // Default employee folders if empty
+  if (!config.folder_structure.employee_folders || config.folder_structure.employee_folders.length === 0) {
+    config.folder_structure.employee_folders = [
+      'Инструктажи',
+      'Обучение по ОТ',
+      'Медосмотр',
+      'Документы',
+      'Стажировка'
+    ]
+  }
+
+  return config
+}
+
+export async function generateVBAModules(config: any) {
+  // Normalize configuration for enhanced features
+  config = normalizeEnhancedConfig(config)
   
   const modules: Record<string, string> = {}
   
@@ -72,10 +126,17 @@ export async function generateVBAModules(config: any) {
 }
 
 function generateModMain(config: any): string {
-  const clientName = config.client.name || "DAF Client"
-  const inputSheet = config.sheets?.input || "Внос данных"
-  const hasJournals = config.features.journals
-  const hasRegistry = config.features.registry
+  const clientName = config.client?.name || "DAF Client"
+  const inputSheet = config.sheets?.input_name || "Сотрудники"
+  const flagCol = getColumnPos(config, 'flag', 'A')
+  const fioCol = getColumnPos(config, 'fio', 'B')
+  const positionCol = getColumnPos(config, 'position', 'C')
+  const dataRowStart = config.input_structure?.data_rows?.[0] || 3
+  const dataRowEnd = config.input_structure?.data_rows?.[1] || 7
+  
+  // Get enabled documents
+  const enabledDocs = config.documents?.filter((doc: any) => doc.enabled !== false) || []
+  const docTypes = enabledDocs.map((doc: any) => doc.type).join(', ')
   
   return `' === modMain.bas ===
 ' Описание: Главный оркестратор системы автоматизации документооборота
@@ -90,7 +151,7 @@ Option Explicit
 Public Sub Создать()
     ' Главный макрос: создание полного пакета документов
     ' 1. Загружает данные из листа "${inputSheet}" (строки ${config.input_structure?.data_rows?.[0] || 3}-${config.input_structure?.data_rows?.[1] || 7})
-    ' 2. Для каждого сотрудника (где флаг ${config.input_structure?.columns?.flag || 'A'}="1" или все, если флагов нет):
+    ' 2. Для каждого сотрудника (где флаг ${flagCol}="1" или все, если флагов нет):
     '    - Определяет шаблоны по должности
     '    - Создаёт документы (${config.documents?.map(d => d.type).join(', ') || 'ОТ, ИОТ, инструктажи'})
     '    - Обновляет листы (${config.features.training_sheet ? 'Обучение, ' : ''}${config.features.medical_sheet ? 'Медосмотр, ' : ''}${config.features.registry ? 'Реестр' : ''})
@@ -126,7 +187,7 @@ ErrorHandler:
     MsgBox "Ошибка: " & Err.Description, vbCritical, "Система автоматизации"
 End Sub
 
-${hasJournals ? `
+${config.features.journals ? `
 Public Sub СоздатьЖурналыОбщие()
     ' Создание общих журналов (несколько сотрудников в одном файле)
     ' - Уплотняет отмеченных сотрудников в {{ФИО1}}, {{ФИО2}}...
@@ -214,12 +275,17 @@ Private Function LoadEmployees(ws As Worksheet) As Collection
     Dim startRow As Long: startRow = ${config.input_structure?.data_rows?.[0] || 3}
     Dim endRow As Long: endRow = ${config.input_structure?.data_rows?.[1] || 7}
     
-    Dim flagCol As String: flagCol = "${config.input_structure?.columns?.flag || 'A'}"
-    Dim fioCol As String: fioCol = "${config.input_structure?.columns?.fio || 'E'}"
-    Dim roleCol As String: roleCol = "${config.input_structure?.columns?.role || 'F'}"
-    Dim dateCol As String: dateCol = "${config.input_structure?.columns?.date || 'B'}"
-    Dim shiftCol As String: shiftCol = "${config.input_structure?.columns?.shift || 'C'}"
-    Dim daysCol As String: daysCol = "${config.input_structure?.columns?.days || 'D'}"
+    Dim flagCol As String: flagCol = "${getColumnPos(config, 'flag', 'A')}"
+    Dim fioCol As String: fioCol = "${getColumnPos(config, 'fio', 'E')}"
+    Dim positionCol As String: positionCol = "${getColumnPos(config, 'position', 'F')}"
+    ${hasColumn(config, 'conduct_date') ? `Dim conductDateCol As String: conductDateCol = "${getColumnPos(config, 'conduct_date')}"` : ''}
+    ${hasColumn(config, 'shift') ? `Dim shiftCol As String: shiftCol = "${getColumnPos(config, 'shift')}"` : ''}
+    ${hasColumn(config, 'internship_days') ? `Dim internshipDaysCol As String: internshipDaysCol = "${getColumnPos(config, 'internship_days')}"` : ''}
+    ${hasColumn(config, 'department') ? `Dim departmentCol As String: departmentCol = "${getColumnPos(config, 'department')}"` : ''}
+    ${hasColumn(config, 'birth_date') ? `Dim birthDateCol As String: birthDateCol = "${getColumnPos(config, 'birth_date')}"` : ''}
+    ${hasColumn(config, 'snils') ? `Dim snilsCol As String: snilsCol = "${getColumnPos(config, 'snils')}"` : ''}
+    ${hasColumn(config, 'medical_exam') ? `Dim medicalExamCol As String: medicalExamCol = "${getColumnPos(config, 'medical_exam')}"` : ''}
+    ${hasColumn(config, 'psych_exam') ? `Dim psychExamCol As String: psychExamCol = "${getColumnPos(config, 'psych_exam')}"` : ''}
     
     Dim i As Long
     For i = startRow To endRow
@@ -239,11 +305,19 @@ Private Function LoadEmployees(ws As Worksheet) As Collection
         Dim emp As Object
         Set emp = CreateObject("Scripting.Dictionary")
         
+        ' Обязательные поля
         emp("ФИО") = Trim(ws.Range(fioCol & i).Value)
-        emp("Должность") = Trim(ws.Range(roleCol & i).Value)
-        emp("ДатаПроведения") = ws.Range(dateCol & i).Value
-        emp("Вахта") = Trim(ws.Range(shiftCol & i).Value)
-        emp("ДнейСтажировки") = ws.Range(daysCol & i).Value
+        emp("Должность") = Trim(ws.Range(positionCol & i).Value)
+        
+        ' Условные поля (только если колонки существуют)
+        ${hasColumn(config, 'conduct_date') ? `emp("ДатаПроведения") = ws.Range(conductDateCol & i).Value` : 'emp("ДатаПроведения") = Date'}
+        ${hasColumn(config, 'shift') ? `emp("Вахта") = Trim(ws.Range(shiftCol & i).Value)` : 'emp("Вахта") = "1"'}
+        ${hasColumn(config, 'internship_days') ? `emp("ДнейСтажировки") = ws.Range(internshipDaysCol & i).Value` : 'emp("ДнейСтажировки") = 0'}
+        ${hasColumn(config, 'department') ? `emp("Отдел") = Trim(ws.Range(departmentCol & i).Value)` : 'emp("Отдел") = ""'}
+        ${hasColumn(config, 'birth_date') ? `emp("ДатаРождения") = ws.Range(birthDateCol & i).Value` : ''}
+        ${hasColumn(config, 'snils') ? `emp("СНИЛС") = Trim(ws.Range(snilsCol & i).Value)` : ''}
+        ${hasColumn(config, 'medical_exam') ? `emp("Медосмотр") = ws.Range(medicalExamCol & i).Value` : ''}
+        ${hasColumn(config, 'psych_exam') ? `emp("ПсихОсв") = ws.Range(psychExamCol & i).Value` : ''}
         
         LoadEmployees.Add emp
         
@@ -266,7 +340,7 @@ Private Sub ProcessEmployee(emp As Object)
 ${config.documents?.map((doc: any) => {
     if (doc.enabled) {
       return `    ' Создаем документ: ${doc.type}
-    Call CreateDocument_${doc.type.replace(/[^a-zA-Z0-9]/g, '')}(emp, wordApp)`
+    Call CreateDocument_${(doc.code || doc.type || doc.name || 'Document').replace(/[^a-zA-Z0-9]/g, '')}(emp, wordApp)`
     }
   }).join('\n') || '    \' Документы не выбраны'}
     
@@ -309,7 +383,7 @@ End Sub
 ${config.documents?.map((doc: any) => {
     if (!doc.enabled) return ''
     
-    const safeName = doc.type.replace(/[^a-zA-Z0-9]/g, '')
+    const safeName = (doc.code || doc.type || doc.name || 'Document').replace(/[^a-zA-Z0-9]/g, '')
     return `
 Private Sub CreateDocument_${safeName}(emp As Object, wordApp As Object)
     ' Создание документа: ${doc.type}

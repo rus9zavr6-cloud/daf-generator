@@ -19,7 +19,8 @@
     "git:log": "git log --oneline"
   },
   "dependencies": {
-    "hono": "^4.9.10"
+    "hono": "^4.9.10",
+    "jszip": "^3.10.1"
   },
   "devDependencies": {
     "@hono/vite-build": "^1.2.0",

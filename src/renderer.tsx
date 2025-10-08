@@ -13,7 +13,7 @@ export const renderer = jsxRenderer(({ children }) => {
       </head>
       <body>
         {children}
-        <script src="/static/app.js"></script>
+        <script src="/static/app-enhanced.js"></script>
       </body>
     </html>
   )

@@ -1,0 +1,106 @@
+{
+  "client": {
+    "name": "ООО \"ГТК-ДВ\"",
+    "inn": "7708294400",
+    "industry": "mining"
+  },
+  "paths": {
+    "employees": "C:\\Сотрудники",
+    "templates": "C:\\Шаблоны",
+    "training": "C:\\Обучение",
+    "instructions": "C:\\Инструктажи и стажировка",
+    "docs": "C:\\Документы",
+    "journals": "C:\\Инструктажи и ЭБ"
+  },
+  "features": {
+    "registry": true,
+    "training_sheet": true,
+    "medical_sheet": true,
+    "journals": true,
+    "eisot_xml": false,
+    "calculated_placeholders": true
+  },
+  "settings": {
+    "ot_offset_days": 4,
+    "iot_offset_days": 0,
+    "eb_offset_days": 365,
+    "iot_use_internship": true
+  },
+  "sheets": {
+    "input_name": "Сотрудники",
+    "training_name": "Обучение",
+    "medical_name": "Медосмотр",
+    "registry_name": "Реестр"
+  },
+  "input_structure": {
+    "columns": {
+      "flag": { "pos": "A", "name": "Флаг" },
+      "fio": { "pos": "B", "name": "ФИО" },
+      "position": { "pos": "C", "name": "Должность" },
+      "department": { "pos": "D", "name": "Подразделение" },
+      "hire_date": { "pos": "E", "name": "Дата приёма" },
+      "birth_date": { "pos": "F", "name": "Дата рождения" }
+    },
+    "data_rows": [3, 10]
+  },
+  "documents": [
+    {
+      "type": "ОТ",
+      "name": "Охрана труда",
+      "templates_by_role": false,
+      "enabled": true
+    },
+    {
+      "type": "ИОТ",
+      "name": "Инструкция по охране труда",
+      "templates_by_role": true,
+      "enabled": true
+    },
+    {
+      "type": "Первичный инструктаж",
+      "name": "Первичный инструктаж по ОТ",
+      "templates_by_role": false,
+      "enabled": true
+    },
+    {
+      "type": "Электробезопасность",
+      "name": "Обучение по электробезопасности",
+      "templates_by_role": false,
+      "enabled": true
+    },
+    {
+      "type": "Протокол проверки знаний",
+      "name": "Протокол проверки знаний ОТ",
+      "templates_by_role": false,
+      "enabled": true
+    },
+    {
+      "type": "Стажировочный лист",
+      "name": "Стажировочный лист на рабочем месте",
+      "templates_by_role": true,
+      "enabled": true
+    }
+  ],
+  "training_structure": {
+    "types": [
+      { "name": "Первичный инструктаж", "period": 0, "offset_days": 0 },
+      { "name": "Повторный инструктаж", "period": 180, "offset_days": 0 },
+      { "name": "Стажировка на рабочем месте", "period": 0, "offset_days": 3 },
+      { "name": "Обучение по ОТ (руководители)", "period": 1095, "offset_days": 30 },
+      { "name": "Обучение по ОТ (работники)", "period": 1095, "offset_days": 60 },
+      { "name": "Обучение по электробезопасности", "period": 365, "offset_days": 365 },
+      { "name": "Проверка знаний ОТ", "period": 1095, "offset_days": 30 }
+    ]
+  },
+  "folder_structure": {
+    "employee_folders": [
+      "1. Инструктажи",
+      "2. Обучение по ОТ",
+      "3. Медицинские освидетельствования",
+      "4. Документы и протоколы",
+      "5. Стажировка",
+      "6. Электробезопасность"
+    ]
+  },
+  "output_format": "json"
+}

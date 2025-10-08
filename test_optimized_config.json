@@ -1,0 +1,49 @@
+{
+  "test_name": "Полная конфигурация соответствующая Excel файлу Оптимизация.xlsx",
+  "output_format": "modules",
+  "client": {
+    "name": "ООО ГТК-ДВ",
+    "industry": "mining",
+    "inn": "7708294400"
+  },
+  "paths": {
+    "templates": "C:\\Шаблоны",
+    "employees": "C:\\Сотрудники",
+    "training": "C:\\Обучение",
+    "instructions": "C:\\Инструктажи и стажировка",
+    "docs": "C:\\Документы"
+  },
+  "input_structure": {
+    "columns": {
+      "flag": {"pos": "A", "name": "Если есть ставим 1"},
+      "conduct_date": {"pos": "B", "name": "Дата проведения"},
+      "shift": {"pos": "C", "name": "Вахта"},
+      "internship_days": {"pos": "D", "name": "Дней стажировки"},
+      "fio": {"pos": "E", "name": "ФИО"},
+      "position": {"pos": "F", "name": "Должность"},
+      "department": {"pos": "G", "name": "Отдел/служба"},
+      "birth_date": {"pos": "H", "name": "Дата рождения"},
+      "snils": {"pos": "I", "name": "СНИЛС"},
+      "medical_exam": {"pos": "J", "name": "Медосмотр"},
+      "psych_exam": {"pos": "K", "name": "Псих освед."}
+    },
+    "data_rows": [3, 30]
+  },
+  "training_structure": {
+    "types": [
+      {"name": "ИОТ,ЭБ", "period": 365, "offset_days": 0, "description": "Инструкция по охране труда и электробезопасность"},
+      {"name": "ПП,СИЗ,ВФ", "period": 1095, "offset_days": 0, "description": "Пожарная профилактика, СИЗ, работа на высоте"},
+      {"name": "ОТ - модуль В", "period": 365, "offset_days": 0, "description": "Охрана труда модуль В"},
+      {"name": "Удостоверение A III", "period": 3650, "offset_days": 0, "description": "Удостоверение группы A III"},
+      {"name": "Доп.Квалификация (пишем тут если есть)", "period": 0, "offset_days": 0, "description": "Дополнительная квалификация"}
+    ]
+  },
+  "features": {
+    "registry": true,
+    "training_sheet": true,
+    "medical_sheet": true,
+    "journals": true,
+    "eisot_xml": false,
+    "calculated_placeholders": true
+  }
+}

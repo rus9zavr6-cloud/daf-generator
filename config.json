@@ -1,0 +1,136 @@
+{
+  "company_info": {
+    "name": "Тест",
+    "director": "Тест",
+    "hr_specialist": "Тест"
+  },
+  "document_config": {
+    "document_types": [
+      "ОТ"
+    ],
+    "folders": [
+      "Обучение"
+    ],
+    "employee_folders": [
+      "Инструктажи"
+    ]
+  },
+  "output_format": "json",
+  "client": {
+    "name": "ООО \"ГТК-ДВ\"",
+    "inn": "7708294400",
+    "industry": "mining"
+  },
+  "features": {},
+  "settings": {},
+  "sheets": {
+    "input_name": "Сотрудники",
+    "training_name": "Обучение",
+    "medical_name": "Медосмотр",
+    "registry_name": "Реестр"
+  },
+  "paths": {
+    "templates": "C:\\Шаблоны",
+    "employees": "C:\\Сотрудники",
+    "training": "C:\\Обучение",
+    "instructions": "C:\\Инструктажи и стажировка",
+    "docs": "C:\\Документы",
+    "journals": "C:\\Инструктажи и ЭБ"
+  },
+  "input_structure": {
+    "columns": {
+      "flag": {
+        "pos": "A",
+        "name": "Флаг"
+      },
+      "fio": {
+        "pos": "B",
+        "name": "ФИО"
+      },
+      "position": {
+        "pos": "C",
+        "name": "Должность"
+      },
+      "department": {
+        "pos": "D",
+        "name": "Подразделение"
+      },
+      "hire_date": {
+        "pos": "E",
+        "name": "Дата приёма"
+      },
+      "birth_date": {
+        "pos": "F",
+        "name": "Дата рождения"
+      }
+    },
+    "data_rows": [
+      3,
+      7
+    ]
+  },
+  "documents": [
+    {
+      "type": "ОТ",
+      "name": "Охрана труда",
+      "templates_by_role": false,
+      "enabled": true
+    },
+    {
+      "type": "ИОТ",
+      "name": "Инструкция по охране труда",
+      "templates_by_role": true,
+      "enabled": true
+    },
+    {
+      "type": "Первичный инструктаж",
+      "name": "Первичный инструктаж по ОТ",
+      "templates_by_role": false,
+      "enabled": true
+    },
+    {
+      "type": "Электробезопасность",
+      "name": "Электробезопасность",
+      "templates_by_role": false,
+      "enabled": true
+    }
+  ],
+  "training_structure": {
+    "types": [
+      {
+        "name": "Первичный инструктаж",
+        "period": 0,
+        "offset_days": 0
+      },
+      {
+        "name": "Повторный инструктаж",
+        "period": 180,
+        "offset_days": 0
+      },
+      {
+        "name": "Стажировка",
+        "period": 0,
+        "offset_days": 3
+      },
+      {
+        "name": "Обучение ОТ",
+        "period": 1095,
+        "offset_days": 30
+      },
+      {
+        "name": "Электробезопасность",
+        "period": 365,
+        "offset_days": 365
+      }
+    ]
+  },
+  "folder_structure": {
+    "employee_folders": [
+      "Инструктажи",
+      "Обучение по ОТ",
+      "Медосмотр",
+      "Документы",
+      "Стажировка"
+    ]
+  }
+}

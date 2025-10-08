@@ -1,0 +1,74 @@
+# Keys Sheet - Configuration Tables
+# Import data to corresponding Excel ranges
+
+# F:G - Main Settings
+"Key","Value"
+"OT_Offset_Days","4"
+"IOT_Use_Internship","FALSE"
+"IOT_Offset_Days","0"
+"IfNoDate_UseToday","TRUE"
+"IfNoInternship_UseToday","FALSE"
+"EB_Offset_From_IOT_Days","365"
+"Fire_Offset_Days","1"
+"EISOT_Excel_Range","A10:A20"
+"EISOT_Sheet","Protocol"
+"Path_Templates","C:\Шаблоны"
+"Path_Employees","C:\Сотрудники"
+"Journals_Organization","ООО ""ГТК-ДВ"""
+"Journals_Department","OSP Vostok"
+"Journals_InstructorName","Yakovlev P.A."
+"Journals_InstructorPosition","Deputy Chief Engineer for Safety"
+"Journals_DocumentNumber","0013pkmchs-004-2024-0012 from 29.03.24"
+"Employer_INN","7708294400"
+"Employer_Name","ООО ""ГТК-ДВ"""
+
+# I:J - Medical Terms
+"Position Mask","Term (years)"
+"*Accountant*","2"
+"*Cleaner*","2"
+"*Assistant Executive Director*","2"
+"*Driver*","1"
+"*Operator*","1"
+"*","1"
+
+# L:M - Department Mapping
+"Position Mask","Department"
+"Assistant Executive Director","Management Office"
+"*Assistant*operator*","Mining Transport Department"
+"*Grader*operator*","Mining Transport Department"
+"*Car*driver*transport*","Mining Transport Department"
+"*Excavator*operator*","Mining Transport Department"
+"*Bulldozer*operator*","Mining Transport Department"
+"*(KAMAZ with KMU)*","Chief Mechanic Department"
+"Storekeeper","Material Technical Supply Department"
+
+# N:P - Calculated Placeholders
+"Placeholder Name","Formula","Description"
+"DateOT","=ConductDate + OT_Offset_Days","OT protocol date"
+"DateIOT","=ConductDate + InternshipDays + IOT_Offset_Days","IOT protocol date"
+"DateEB","=DateIOT + EB_Offset_From_IOT_Days","Electrical safety date"
+"DateFire","=ConductDate + Fire_Offset_Days","Fire safety briefing"
+"ShortName","=LEFT(LastName,1) & "". "" & LEFT(FirstName,1) & "". "" & MiddleName","Ivanov I.I."
+"OrgDepartment","=Journals_Organization & CHAR(10) & Journals_Department","Organization + department"
+
+# O:Q - Template Selection
+"Document Type","Position Mask","Template File Name"
+"ProtocolOT","*driver*","Protocol OTp.docx"
+"ProtocolOT","*manager*","Protocol OTmgr.docx"
+"ProtocolOT","*","Protocol OT.docx"
+"ProtocolIOT","*","Protocol IOT.docx"
+"FamiliarizationSheet","*driver*","Familiarization Sheet Belaz.docx"
+"FamiliarizationSheet","*excavator*","Familiarization Sheet Excavator.docx"
+"FamiliarizationSheet","*","Familiarization Sheet.docx"
+"ExcelProtocol","*driver*","Protocol OTp.xlsx"
+"ExcelProtocol","*manager*","Protocol OTmgr.xlsx"
+"ExcelProtocol","*","Protocol OT.xlsx"
+
+# R:U - Folder Structure
+"Level","Parent","Folder Name","Variable"
+"1","(root)","Employees","ROOT_EMPLOYEES"
+"2","Employees","{{FullName}}","FOLDER_EMPLOYEE"
+"3","{{FullName}}","Training","FOLDER_TRAINING"
+"3","{{FullName}}","Instructions and Internship","FOLDER_INSTRUCTIONS"
+"3","{{FullName}}","Documents","FOLDER_DOCS"
+

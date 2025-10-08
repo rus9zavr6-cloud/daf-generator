@@ -1,4 +1,6 @@
 // Archive utility for creating ZIP files with generated content
+import JSZip from 'jszip'
+
 export async function createZipArchive(content: {
   modules: Record<string, string>
   keysSheet: any
@@ -6,40 +8,40 @@ export async function createZipArchive(content: {
   readme: string
 }): Promise<ArrayBuffer> {
   
-  // In a real Cloudflare Workers environment, we would use a ZIP library
-  // For now, we'll create a simple archive structure
+  const zip = new JSZip()
   
-  const files: Record<string, string> = {}
-  
-  // Add VBA modules
+  // Create Modules folder with VBA files
+  const modulesFolder = zip.folder('Modules')
   Object.entries(content.modules).forEach(([filename, code]) => {
-    files[`Modules/${filename}`] = code
+    modulesFolder?.file(filename, code)
   })
   
-  // Add Keys sheet as CSV
-  if (content.keysSheet.sheets && content.keysSheet.sheets['Ключи']) {
-    const keysContent = generateKeysCSV(content.keysSheet.sheets['Ключи'])
-    files['Sheets/Ключи.csv'] = keysContent
-    files['Sheets/README.txt'] = content.keysSheet.instructions
+  // Create Sheets folder with configuration
+  const sheetsFolder = zip.folder('Sheets')
+  if (content.keysSheet.sheets && content.keysSheet.sheets['Keys']) {
+    const keysContent = generateKeysCSV(content.keysSheet.sheets['Keys'])
+    sheetsFolder?.file('Keys.csv', keysContent)
+    sheetsFolder?.file('README.txt', content.keysSheet.instructions)
   }
   
-  // Add config file
-  files['config.json'] = JSON.stringify(content.config, null, 2)
+  // Add root files
+  zip.file('config.json', JSON.stringify(content.config, null, 2))
+  zip.file('README.txt', content.readme)
+  zip.file('INSTALL.md', generateInstallInstructions(content.config))
   
-  // Add README
-  files['README.txt'] = content.readme
-  
-  // Add installation instructions
-  files['INSTALL.md'] = generateInstallInstructions(content.config)
-  
-  // Create a simple archive representation
-  // In production, this would use a proper ZIP library like JSZip
-  return createSimpleArchive(files)
+  // Generate ZIP archive
+  return await zip.generateAsync({ 
+    type: 'arraybuffer',
+    compression: 'DEFLATE',
+    compressionOptions: {
+      level: 6
+    }
+  })
 }
 
 function generateKeysCSV(keysSheet: any): string {
-  let csv = '# Лист "Ключи" - конфигурационные таблицы\n'
-  csv += '# Импортируйте данные в соответствующие диапазоны Excel\n\n'
+  let csv = '# Keys Sheet - Configuration Tables\n'
+  csv += '# Import data to corresponding Excel ranges\n\n'
   
   Object.entries(keysSheet.tables).forEach(([tableName, tableData]: [string, any]) => {
     csv += `# ${tableName}\n`
@@ -59,106 +61,93 @@ function generateKeysCSV(keysSheet: any): string {
 }
 
 function generateInstallInstructions(config: any): string {
-  return `# Инструкция по установке DAF ${config.client?.name || 'Client'}
+  return `# DAF Installation Instructions ${config.client?.name || 'Client'}
 
-## Быстрая установка
+## Quick Setup
 
-1. **Откройте Excel-файл** (например, "Оптимизация.xlsx")
+1. **Open Excel file** (e.g., "Optimization.xlsx")
 
-2. **Импортируйте VBA модули:**
-   - Нажмите Alt+F11 (редактор VBA)
+2. **Import VBA modules:**
+   - Press Alt+F11 (VBA editor)
    - File → Import File...
-   - Выберите ВСЕ файлы из папки Modules/
-   - Нажмите "Открыть"
+   - Select ALL files from Modules/ folder
+   - Click "Open"
 
-3. **Создайте лист "Ключи":**
-   - В Excel: правый клик по вкладке листа → "Вставить"
-   - Выберите "Лист"
-   - Переименуйте в "Ключи"
-   - Импортируйте данные из файла Sheets/Ключи.csv
+3. **Create "Keys" sheet:**
+   - In Excel: right-click sheet tab → "Insert"
+   - Select "Worksheet"
+   - Rename to "Keys"
+   - Import data from Sheets/Keys.csv file
 
-4. **Создайте кнопки:**
-   - Вставка → Фигуры → Прямоугольник
-   - Правый клик → "Назначить макрос"
-   - Выберите макрос и нажмите OK
-   - Повторите для всех макросов
+4. **Create buttons:**
+   - Insert → Shapes → Rectangle
+   - Right-click → "Assign Macro"
+   - Select macro and click OK
+   - Repeat for all macros
 
-## Доступные макросы
+## Available Macros
 
 ${generateMacrosList(config)}
 
-## Структура папок
+## Folder Structure
 
-Создайте следующую структуру рядом с Excel-файлом:
+Create the following structure next to Excel file:
 
 \`\`\`
-📁 ${config.paths?.templates || 'Шаблон'}/
-  📁 ФИО/
-    📁 ${config.paths?.training || 'Обучение'}/
-      📄 Протокол ОТ.docx
-      📄 Протокол ИОТ.docx
-      📄 (другие шаблоны...)
-    📁 ${config.paths?.instructions || 'Инструктажи и стажировка'}/
-      📄 Первичный инструктаж.docx
-      📄 Электробезопасность.docx
-      📄 (другие шаблоны...)
-  📄 Лист ознакомления.docx
+📁 ${config.paths?.templates || 'Templates'}/
+  📁 FullName/
+    📁 ${config.paths?.training || 'Training'}/
+      📄 Protocol OT.docx
+      📄 Protocol IOT.docx
+      📄 (other templates...)
+    📁 ${config.paths?.instructions || 'Instructions and Internship'}/
+      📄 Primary Briefing.docx
+      📄 Electrical Safety.docx
+      📄 (other templates...)
+  📄 Familiarization Sheet.docx
 
-📁 ${config.paths?.employees || 'Сотрудники'}/
-  (создаётся автоматически)
+📁 ${config.paths?.employees || 'Employees'}/
+  (created automatically)
 \`\`\`
 
-## Настройка
+## Configuration
 
-Все настройки находятся в листе "Ключи":
-- Смещение дат (ОТ, ИОТ, ЭБ)
-- Выбор шаблонов по должности
-- Сроки медосмотров
-- Отделы по должностям
-- Структура папок
+All settings are in "Keys" sheet:
+- Date offsets (OT, IOT, EB)
+- Template selection by position
+- Medical examination terms
+- Departments by positions
+- Folder structure
 
-## Поддержка
+## Support
 
-По вопросам обращайтесь к разработчику системы.
+Contact system developer for questions.
 
 ---
-Сгенерировано DAF Generator v2.0
-Дата: ${new Date().toISOString().split('T')[0]}
-Клиент: ${config.client?.name || 'N/A'}
+Generated by DAF Generator v2.0
+Date: ${new Date().toISOString().split('T')[0]}
+Client: ${config.client?.name || 'N/A'}
 `
 }
 
 function generateMacrosList(config: any): string {
-  const macros = ['• **Создать** — Полный пакет документов']
+  const macros = ['• **CreateDocuments** — Full document package']
   
   if (config.features?.journals) {
-    macros.push('• **СоздатьЖурналыОбщие** — Общие журналы (несколько сотрудников)')
-    macros.push('• **СоздатьЖурналыОтдельные** — Отдельные журналы (по одному)')
+    macros.push('• **CreateGeneralJournals** — General journals (multiple employees)')
+    macros.push('• **CreateSeparateJournals** — Separate journals (one by one)')
   }
   
-  macros.push('• **ПротоколИОТ** — Только ИОТ + Электробезопасность')
+  macros.push('• **ProtocolIOT** — IOT + Electrical Safety only')
   
   if (config.features?.registry) {
-    macros.push('• **СинхронизироватьСчётчики** — Обновить реестр протоколов')
+    macros.push('• **SynchronizeCounters** — Update protocol registry')
   }
   
   return macros.join('\n')
 }
 
-async function createSimpleArchive(files: Record<string, string>): Promise<ArrayBuffer> {
-  // Create a simple archive format for demonstration
-  // In production, use JSZip or similar library
-  
-  const archive = {
-    format: 'DAF_Archive_v2.0',
-    timestamp: new Date().toISOString(),
-    files: files
-  }
-  
-  const jsonString = JSON.stringify(archive, null, 2)
-  const encoder = new TextEncoder()
-  return encoder.encode(jsonString).buffer
-}
+
 
 export function base64ToArrayBuffer(base64: string): ArrayBuffer {
   const binaryString = atob(base64)

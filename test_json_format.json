@@ -1,0 +1,8 @@
+{
+  "client": {
+    "name": "ООО \"ГТК-ДВ\"",
+    "inn": "7708294400",
+    "industry": "mining"
+  },
+  "output_format": "json"
+}
