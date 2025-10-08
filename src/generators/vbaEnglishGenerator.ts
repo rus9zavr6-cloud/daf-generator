@@ -377,7 +377,7 @@ function generateEnglishDocumentFunction(doc: any, config: any): string {
   const docName = doc.name || doc.code || 'Document'
   
   return [
-    `Private Sub Create_${safeName}(emp As Object)`,
+    `Public Sub Create_${safeName}(emp As Object)`,
     `    ' Create document: ${docName}`,
     "    ",
     "    On Error Resume Next",
@@ -431,7 +431,7 @@ function generateEnglishPlaceholderCode(): string {
     "' Word Document Processing - English Edition",
     "' ===================================================================",
     "",
-    "Private Sub ProcessWordDocument(templatePath As String, emp As Object, docType As String)",
+    "Public Sub ProcessWordDocument(templatePath As String, emp As Object, docType As String)",
     "    ' Process Word document with robust error handling",
     "    ",
     "    On Error Resume Next",
@@ -492,7 +492,7 @@ function generateEnglishPlaceholderCode(): string {
     "    On Error GoTo 0",
     "End Sub",
     "",
-    "Private Sub ReplaceDocumentPlaceholders(doc As Object, emp As Object)",
+    "Public Sub ReplaceDocumentPlaceholders(doc As Object, emp As Object)",
     "    ' Replace placeholders with employee data",
     "    ",
     "    On Error Resume Next",
@@ -523,7 +523,7 @@ function generateEnglishPlaceholderCode(): string {
     "    On Error GoTo 0",
     "End Sub",
     "",
-    "Private Function GetSafeValue(emp As Object, key As String, fallback As String) As String",
+    "Public Function GetSafeValue(emp As Object, key As String, fallback As String) As String",
     "    ' Safely get employee value with fallback",
     "    On Error Resume Next",
     "    If emp.Exists(key) Then",
@@ -546,8 +546,9 @@ function createEnglishSafeName(name: string): string {
   // Convert to safe English name
   let result = name
   
-  // Map common Russian terms to English
-  const russianToEnglish: Record<string, string> = {
+  // Map common terms to English (both Russian and Latin codes)
+  const codeMapping: Record<string, string> = {
+    // Russian codes
     'ОТ': 'SafetyTraining',
     'ИОТ': 'JobSafety',
     'Протокол': 'Protocol',
@@ -555,12 +556,35 @@ function createEnglishSafeName(name: string): string {
     'Электробезопасность': 'ElectricalSafety',
     'Пожарный': 'FireSafety',
     'Медосмотр': 'Medical',
-    'Обучение': 'Training'
+    'Обучение': 'Training',
+    // Latin codes (commonly used) - EXACT matches first
+    'OT': 'SafetyTraining',
+    'IOT': 'JobSafety', 
+    'EB': 'ElectricalSafety',
+    'PP': 'FireSafety',
+    'Medical': 'Medical',
+    'Training': 'Training',
+    // Common name variations
+    'Safety Training': 'SafetyTraining',
+    'Job Safety': 'JobSafety',
+    'Electrical Safety': 'ElectricalSafety'
   }
   
-  // Replace Russian terms
-  for (const [russian, english] of Object.entries(russianToEnglish)) {
-    result = result.replace(new RegExp(russian, 'g'), english)
+  // Try exact match first (case insensitive)
+  const upperResult = result.toUpperCase()
+  for (const [code, replacement] of Object.entries(codeMapping)) {
+    if (upperResult === code.toUpperCase()) {
+      result = replacement
+      break
+    }
+  }
+  
+  // If no exact match, try partial matches
+  if (result === name) { // Original unchanged
+    for (const [code, replacement] of Object.entries(codeMapping)) {
+      const regex = new RegExp(code, 'gi')
+      result = result.replace(regex, replacement)
+    }
   }
   
   // Clean up for VBA compatibility  
