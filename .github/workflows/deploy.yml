@@ -1,36 +1,175 @@
-name: Deploy to Cloudflare Pages
+name: Auto Deploy to Cloudflare Pages
 
 on:
   push:
-    branches: [ main ]
-  pull_request:
-    branches: [ main ]
+    branches:
+      - main
+    paths-ignore:
+      - 'README.md'
+      - 'docs/**'
+      - '.github/**'
+      - '!.github/workflows/deploy.yml'
+
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy to'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - production
+          - staging
+
+env:
+  NODE_VERSION: '20'
 
 jobs:
   deploy:
+    name: 🚀 Deploy to Cloudflare Pages
     runs-on: ubuntu-latest
+    environment: 
+      name: ${{ github.event.inputs.environment || 'production' }}
+      url: ${{ steps.deploy.outputs.url }}
     
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v3
-      
-    - name: Setup Node.js
-      uses: actions/setup-node@v3
-      with:
-        node-version: '18'
-        cache: 'npm'
-        
-    - name: Install dependencies
-      run: npm ci
-      
-    - name: Build project
-      run: npm run build
-      
-    - name: Deploy to Cloudflare Pages
-      uses: cloudflare/pages-action@v1
-      with:
-        apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        projectName: daf-generator
-        directory: dist
-        gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+      - name: 📦 Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 🔧 Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 📥 Install Dependencies
+        run: npm ci --production=false
+
+      - name: 🧪 Run Tests (Quick)
+        run: npm run test:ci
+
+      - name: 🔨 Build Application
+        run: npm run build
+        env:
+          NODE_ENV: production
+
+      - name: 📋 Validate Build Output
+        run: |
+          if [ ! -d "dist" ]; then
+            echo "❌ Build failed: dist directory not found"
+            exit 1
+          fi
+          
+          if [ ! -f "dist/_worker.js" ]; then
+            echo "❌ Build failed: _worker.js not found"
+            exit 1
+          fi
+          
+          echo "✅ Build validation passed"
+          ls -la dist/
+
+      - name: 🚀 Deploy to Cloudflare Pages
+        id: deploy
+        uses: cloudflare/pages-action@v1
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          projectName: ${{ github.event.inputs.environment == 'staging' && 'daf-generator-staging' || 'daf-generator' }}
+          directory: dist
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          wranglerVersion: '3'
+
+      - name: 🔗 Output Deployment URL
+        run: |
+          echo "🎉 Deployment successful!"
+          echo "🌐 URL: ${{ steps.deploy.outputs.url }}"
+          echo "🚀 Environment: ${{ github.event.inputs.environment || 'production' }}"
+
+      - name: 🧪 Post-Deploy Health Check
+        run: |
+          sleep 30  # Wait for deployment to propagate
+          
+          URL="${{ steps.deploy.outputs.url }}"
+          echo "🔍 Testing deployment at: $URL"
+          
+          # Test main page
+          HTTP_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$URL")
+          if [ "$HTTP_STATUS" -eq 200 ]; then
+            echo "✅ Main page is accessible"
+          else
+            echo "❌ Main page returned status: $HTTP_STATUS"
+            exit 1
+          fi
+          
+          # Test API endpoint
+          API_STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$URL/api/health" || echo "000")
+          if [ "$API_STATUS" -eq 200 ]; then
+            echo "✅ API is accessible"
+          else
+            echo "⚠️  API returned status: $API_STATUS (this might be expected)"
+          fi
+
+      - name: 💬 Comment on PR (if applicable)
+        uses: actions/github-script@v7
+        if: github.event_name == 'pull_request'
+        with:
+          script: |
+            const deployUrl = '${{ steps.deploy.outputs.url }}';
+            const environment = '${{ github.event.inputs.environment || 'production' }}';
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: `🚀 **Deployment Successful!**
+              
+              **Environment:** ${environment}
+              **URL:** ${deployUrl}
+              
+              The application has been deployed and is ready for testing.
+              
+              ---
+              
+              ### Test the deployment:
+              - 🏠 [Main Application](${deployUrl})
+              - 🔧 [API Health Check](${deployUrl}/api/health)
+              - 📊 [VBA Generator](${deployUrl}/#step1)
+              `
+            });
+
+  # Notify deployment status
+  notify:
+    name: 📢 Notification
+    runs-on: ubuntu-latest
+    needs: deploy
+    if: always()
+    
+    steps:
+      - name: 📢 Deployment Status Notification
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const deployStatus = '${{ needs.deploy.result }}';
+            const environment = '${{ github.event.inputs.environment || 'production' }}';
+            const emoji = deployStatus === 'success' ? '✅' : '❌';
+            const message = deployStatus === 'success' ? 'successful' : 'failed';
+            
+            console.log(`${emoji} Deployment to ${environment} ${message}!`);
+
+  # Rollback option (manual trigger only)
+  rollback:
+    name: 🔄 Rollback (Manual)
+    runs-on: ubuntu-latest
+    if: failure() && github.event_name == 'workflow_dispatch'
+    
+    steps:
+      - name: 🔄 Manual Rollback Instructions
+        run: |
+          echo "🔄 To rollback this deployment:"
+          echo "1. Go to Cloudflare Pages dashboard"
+          echo "2. Select your project: daf-generator"
+          echo "3. Go to Deployments tab"
+          echo "4. Find the previous working deployment"
+          echo "5. Click 'Rollback to this deployment'"
+          echo ""
+          echo "🔗 Cloudflare Pages: https://dash.cloudflare.com/pages"

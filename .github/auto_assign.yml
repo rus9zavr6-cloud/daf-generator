@@ -1,0 +1,40 @@
+# Configuration for auto-assigning reviewers
+
+# Auto-assign reviewers based on file changes
+reviewers:
+  # Default reviewers for all PRs
+  - rus9zavr6-cloud
+
+# Auto-assign based on file patterns
+fileReviewers:
+  # VBA Generator changes - require thorough review
+  "src/generators/**":
+    - rus9zavr6-cloud
+  
+  # CI/CD changes - critical infrastructure
+  ".github/workflows/**":
+    - rus9zavr6-cloud
+  
+  # Configuration changes
+  "package.json":
+    - rus9zavr6-cloud
+  "tsconfig.json":
+    - rus9zavr6-cloud
+  "wrangler.jsonc":
+    - rus9zavr6-cloud
+
+# Auto-assign settings
+assignees:
+  - rus9zavr6-cloud
+
+# Options
+options:
+  # Ignore PRs created by dependabot
+  ignore_draft: true
+  ignore_bot_prs: true
+  
+  # Number of reviewers to assign
+  number_of_reviewers: 1
+  
+  # Number of assignees
+  number_of_assignees: 1

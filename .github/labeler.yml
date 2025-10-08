@@ -1,0 +1,59 @@
+# Configuration for auto-labeling PRs
+
+# VBA Generator
+"vba-generator":
+  - "src/generators/**/*"
+  - "tests/generators/**/*"
+
+# Frontend
+"frontend":
+  - "public/**/*"
+  - "src/index.ts"
+
+# Tests
+"tests":
+  - "tests/**/*"
+  - "**/*.test.ts"
+  - "jest.config.js"
+
+# Configuration
+"config":
+  - "package.json"
+  - "tsconfig.json"
+  - "eslint.config.js"
+  - "vite.config.ts"
+  - "wrangler.jsonc"
+
+# CI/CD
+"ci/cd":
+  - ".github/workflows/**/*"
+  - ".github/labeler.yml"
+  - ".github/auto_assign.yml"
+
+# Documentation
+"documentation":
+  - "README.md"
+  - "TROUBLESHOOTING_GUIDE.md"
+  - "**/*.md"
+  - "docs/**/*"
+
+# Dependencies
+"dependencies":
+  - "package.json"
+  - "package-lock.json"
+
+# Bug Fix
+"bug":
+  - any: ["fix", "bug", "patch"]
+
+# Feature
+"enhancement":
+  - any: ["feat", "feature", "add"]
+
+# Performance
+"performance":
+  - any: ["perf", "performance", "optimize"]
+
+# Refactoring
+"refactor":
+  - any: ["refactor", "cleanup", "improve"]
